@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akun - SMA SAINS TAHFIZH IC</title>
+    <link rel="stylesheet" href="../style.css">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body data-base="../" data-halaman="akun">
+    <nav id="navbar" class="navbar"></nav>
+
+    <section class="fade-in">
+        <div id="form-masuk" class="form-container">
+            <div class="tab-bar">
+                <button id="tab-daftar" class="tab-btn aktif" onclick="gantiTab('daftar')">Daftar Akun</button>
+                <button id="tab-login" class="tab-btn" onclick="gantiTab('login')">Login Akun</button>
+            </div>
+
+            <div id="konten-daftar" class="slide-up">
+                <h3 style="text-align:center; margin-bottom:1.5rem;">Buat Akun Baru</h3>
+                <div class="form-group"><label for="daftar-nama">Nama Lengkap</label><input type="text" id="daftar-nama" placeholder="Masukkan nama lengkap"></div>
+                <div class="form-group"><label for="daftar-gender">Jenis Kelamin</label>
+                    <select id="daftar-gender"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+                <div class="form-group"><label for="daftar-lahir">Tanggal Lahir</label><input type="date" id="daftar-lahir"></div>
+                <div class="form-group"><label for="daftar-nisn" id="label-nisn">NISN</label><input type="text" id="daftar-nisn" placeholder="Nomor induk siswa nasional"></div>
+                <div class="form-group"><label for="daftar-user">Username</label><input type="text" id="daftar-user" placeholder="Bebas, misalnya NISN atau nama"></div>
+                <div class="form-group"><label for="daftar-pass">Password</label><input type="password" id="daftar-pass" placeholder="Bebas, tanpa syarat"></div>
+                <div class="form-group"><label for="daftar-jenis">Jenis Akun</label>
+                    <select id="daftar-jenis" onchange="ubahPilihanJenis()">
+                        <option value="murid">Murid (Siswa / Siswi)</option><option value="guru">Guru</option><option value="staff">Staff TU</option></select></div>
+                <div class="form-group"><label for="daftar-bidang" id="label-bidang">Kelas</label><select id="daftar-bidang"></select></div>
+                <p class="hint-teks" style="margin-bottom:1rem"><i class="fa fa-info-circle"></i> Akun baru perlu disetujui Super Admin sebelum bisa dipakai login.</p>
+                <button class="btn" onclick="prosesDaftar()">Daftar Sekarang</button>
+            </div>
+
+            <div id="konten-login" class="hidden slide-up">
+                <h3 style="text-align:center; margin-bottom:1.5rem;">Masuk ke Akun</h3>
+                <div class="form-group"><label for="login-user">Username</label><input type="text" id="login-user" placeholder="Username Anda"></div>
+                <div class="form-group"><label for="login-pass">Password</label><input type="password" id="login-pass" placeholder="Masukkan kata sandi"></div>
+                <button class="btn" onclick="prosesLogin()">Login</button>
+            </div>
+        </div>
+
+        <div id="info-akun" class="hanya-login slide-up"></div>
+    </section>
+
+    <footer id="footer"></footer>
+    <script src="../script.js"></script>
+    <script src="../wajah.js"></script>
+    <script>
+        function gantiTab(aktif) {
+            const daftar = aktif === 'daftar';
+            $('#konten-daftar').classList.toggle('hidden', !daftar);
+            $('#konten-login').classList.toggle('hidden', daftar);
+            $('#tab-daftar').classList.toggle('aktif', daftar);
+            $('#tab-login').classList.toggle('aktif', !daftar);
+        }
+        function ubahPilihanJenis() {
+            const jenis = $('#daftar-jenis').value;
+            $('#daftar-bidang').innerHTML = daftarBidang(jenis).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+            $('#label-bidang').textContent = { murid: 'Kelas', guru: 'Mata Pelajaran', staff: 'Bagian Kerja' }[jenis];
+            $('#label-nisn').textContent = jenis === 'murid' ? 'NISN' : 'NIP / No. ID (opsional)';
+        }
+        async function prosesDaftar() {
+            const data = {
+                nama: $('#daftar-nama').value, username: $('#daftar-user').value, password: $('#daftar-pass').value,
+                jenis: $('#daftar-jenis').value, gender: $('#daftar-gender').value, bidang: $('#daftar-bidang').value,
+                tglLahir: $('#daftar-lahir').value, nisn: $('#daftar-nisn').value
+            };
+            if (!data.nama.trim() || !data.username || !data.password) { toast('⚠️ Lengkapi nama, username, dan password!', 'peringatan'); return; }
+            if (data.jenis === 'murid' && (!data.tglLahir || !data.nisn.trim())) { toast('⚠️ Murid wajib mengisi tanggal lahir dan NISN', 'peringatan'); return; }
+            if (await daftarAkun(data)) {
+                ['daftar-nama', 'daftar-user', 'daftar-pass', 'daftar-lahir', 'daftar-nisn'].forEach(i => $('#' + i).value = '');
+                gantiTab('login');
+            }
+        }
+        async function prosesLogin() { await loginAkun($('#login-user').value, $('#login-pass').value); }
+
+        function setGender(g) { akunAktif.gender = g; simpan('dataAkunSMA', akunList); renderInfoAkun(); }
+
+        function renderInfoAkun() {
+            const a = akunAktif;
+            if (!a) return;
+            $('#form-masuk').classList.add('hidden');
+            $('#info-akun').innerHTML = `
+            <div class="info-box">
+                <div class="profil-kepala">
+                    <div class="avatar">${esc(a.nama.charAt(0).toUpperCase())}</div>
+                    <div><h2 style="border:none;margin:0;padding:0">${esc(a.nama)}</h2><span class="badge ${a.jenis === 'admin' ? 'admin' : 'role'}">${esc(rolLabel(a))}</span></div>
+                </div>
+                ${a.wajibGanti ? `<div class="info-box peringatan"><p><i class="fa fa-warning"></i> Anda masih memakai password bawaan. Segera ubah password.</p></div>` : ''}
+                <p><strong>Username:</strong> ${esc(a.username)}</p>
+                <p><strong>Jenis Kelamin:</strong> ${a.gender ? esc(genderLabel(a.gender)) :
+                    `<select onchange="setGender(this.value)" style="width:auto"><option value="">— lengkapi —</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>`}</p>
+                <p><strong>${a.jenis === 'murid' ? 'Kelas' : a.jenis === 'guru' ? 'Mata Pelajaran' : 'Bagian'}:</strong> ${esc(a.bidang)}</p>
+                <p><strong>Tanggal Lahir:</strong> ${esc(tglLahirLabel(a.tglLahir))}</p>
+                <p><strong>${a.jenis === 'murid' ? 'NISN' : 'NIP / ID'}:</strong> ${esc(nisnDari(a) || '-')}</p>
+                ${a.jenis === 'guru' ? `<p><strong>Wali Kelas:</strong> ${esc(a.waliKelas || '-')}</p><p><strong>Kelas yang diampu:</strong> ${esc(guruKelas(a).join(', ') || '-')}</p>` : ''}
+                <p><strong>Data Wajah:</strong> ${a.wajah && a.wajah.length ? '✅ Terdaftar' : '⚠️ Belum terdaftar'}</p>
+                <div style="display:flex; gap:.6rem; flex-wrap:wrap; margin-top:1.2rem;">
+                    <button class="btn btn-kecil" onclick="kartuIdentitas()"><i class="fa fa-id-card-o"></i> Kartu Identitas</button>
+                    <button class="btn btn-kecil btn-biru" onclick="ubahDataDiri(akunAktif.username)"><i class="fa fa-pencil"></i> Ubah Data Diri</button>
+                    <button class="btn btn-kecil" onclick="daftarWajahSaya()"><i class="fa fa-camera"></i> ${a.wajah && a.wajah.length ? 'Perbarui' : 'Daftarkan'} Wajah</button>
+                    <button class="btn btn-kecil btn-biru" onclick="ubahPasswordSaya()"><i class="fa fa-key"></i> Ubah Password</button>
+                    <button class="btn btn-kecil btn-abu" onclick="logoutAkun()">🔓 Logout</button>
+                    ${a.jenis !== 'admin' ? `<button class="btn btn-kecil btn-merah" onclick="hapusAkunSaya()">🗑️ Hapus Akun</button>` : ''}
+                </div>
+            </div>`;
+        }
+
+        ubahPilihanJenis();
+        gantiTab('daftar');
+        if (akunAktif) renderInfoAkun();
+    </script>
+</body>
+</html>

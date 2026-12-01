@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPMB 2026 - SMA SAINS TAHFIZH IC</title>
+    <link rel="stylesheet" href="../style.css">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body data-base="../" data-halaman="spmb">
+    <nav id="navbar" class="navbar"></nav>
+
+    <section class="hero fade-in">
+        <div id="typing-container"><span id="typing"></span></div>
+    </section>
+
+    <section class="hero2 fade-in">
+        <div class="marquee">
+            <span class="running-text"><h3>——— PENERIMAAN MURID BARU (SPMB) SMA SAINS TAHFIZH ISLAMIC CENTER ———</h3></span>
+        </div>
+    </section>
+
+    <section class="fade-in">
+        <h2><i class="fa fa-building"></i> Sistem Penerimaan Murid Baru</h2>
+        <div id="spmb-app"></div>
+    </section>
+
+    <footer id="footer"></footer>
+    <script src="../script.js"></script>
+    <script src="../spmb.js"></script>
+    <script>
+        const teks = [
+            "~~SELAMAT DATANG~~",
+            "DI SMA SAINS TAHFIZH ISLAMIC CENTER",
+            "KABUPATEN SIAK",
+            "MEMBANGUN GENERASI ISLAMI",
+            "DAN BERAKHLAK MULIA",
+            "BELAJAR • BERKARYA • BERPRESTASI",
+            "ISLAMI KARAKTERKU",
+            "SAINS KEUNGGULANKU",
+            "MELAYU BUDAYAKU",
+            "TERIMA KASIH TELAH BERKUNJUNG"
+        ];
+        const el = document.getElementById('typing');
+        let idx = 0, char = 0, hapus = false;
+
+        function ketik() {
+            const t = teks[idx];
+            if (!hapus) {
+                char++;
+                el.textContent = t.slice(0, char);
+                if (char === t.length) { hapus = true; return setTimeout(ketik, 1800); }
+            } else {
+                char--;
+                el.textContent = t.slice(0, char);
+                if (char === 0) { hapus = false; idx = (idx + 1) % teks.length; }
+            }
+            setTimeout(ketik, hapus ? 30 : 110);
+        }
+        ketik();
+    </script>
+</body>
+</html>

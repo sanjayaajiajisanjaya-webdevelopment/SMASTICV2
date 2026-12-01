@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Komentar &amp; Statistik - SMA SAINS TAHFIZH IC</title>
+    <link rel="stylesheet" href="../style.css">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body data-base="../" data-halaman="komentar">
+    <nav id="navbar" class="navbar"></nav>
+
+    <section class="fade-in">
+        <h2><i class="fa fa-bar-chart"></i> Statistik Website</h2>
+        <div class="stat-grid">
+            <div class="stat"><i class="fa fa-users"></i><b data-stat="pengunjung">–</b><small>Pengunjung unik</small></div>
+            <div class="stat"><i class="fa fa-eye"></i><b data-stat="kunjungan">–</b><small>Total kunjungan</small></div>
+            <div class="stat"><i class="fa fa-comments-o"></i><b data-stat="komentar">–</b><small>Komentar</small></div>
+            <div class="stat"><i class="fa fa-heart"></i><b data-stat="suka_situs">–</b><small>Suka website ini</small></div>
+        </div>
+        <div style="text-align:center;margin:1rem 0 2rem">
+            <button class="btn btn-kecil btn-abu" data-suka-situs style="padding:.6rem 1.6rem;font-size:.95rem"><i class="fa fa-heart-o"></i> Suka website ini</button>
+        </div>
+
+        <div id="komunitas-app"></div>
+    </section>
+
+    <footer id="footer"></footer>
+    <script src="../script.js"></script>
+    <script src="../komunitas.js"></script>
+</body>
+</html>
