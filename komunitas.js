@@ -7,8 +7,8 @@
     'use strict';
 
     /* ====== ISI DUA BARIS INI SETELAH MEMBUAT PROJECT SUPABASE ====== */
-    const SUPABASE_URL = '';   // contoh: 'https://abcdefgh.supabase.co'
-    const SUPABASE_KEY = '';   // kunci "anon" / "publishable" (BUKAN service_role)
+    const SUPABASE_URL = ' https://tcfknpjovwrrfrmonqqb.supabase.co/rest/v1/';
+    const SUPABASE_KEY = 'sb_publishable_1cO5mRJpVKZ1XB6w_HKVJg_kbZ9OXmb';
     const HITUNG_DI_LOKAL = false;   // true = kunjungan dari localhost ikut dihitung
 
     const ONLINE = !!(SUPABASE_URL && SUPABASE_KEY);
