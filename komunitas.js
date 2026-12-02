@@ -12,6 +12,7 @@
     const HITUNG_DI_LOKAL = false;   // true = kunjungan dari localhost ikut dihitung
 
     const ONLINE = !!(SUPABASE_URL && SUPABASE_KEY);
+    const SK = ONLINE ? 'sukaOnline' : 'sukaSaya';   // penyimpanan 'sudah suka' dipisah antara mode lokal & online
     const BATAS = 20, MAKS_NAMA = 30, MAKS_ISI = 500, JEDA = 30000;
     const KATA_DILARANG = ['admin', 'kepala sekolah', 'super admin', 'operator'];
 
@@ -36,21 +37,29 @@
     /* ---------- Gaya ---------- */
     const st = document.createElement('style');
     st.textContent = `
-    .km-form textarea{resize:vertical;min-height:100px}
+    .titik-live{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#2ECC71;vertical-align:middle;animation:kmDenyut 1.8s infinite}
+    @keyframes kmDenyut{0%{box-shadow:0 0 0 0 rgba(46,204,113,.6)}70%,100%{box-shadow:0 0 0 8px rgba(46,204,113,0)}}
+    .km-form,.km-list{max-width:760px;margin-left:auto;margin-right:auto}
+    .km-form{border-top:3px solid var(--emas)}
+    .km-form textarea{resize:vertical;min-height:110px;line-height:1.6}
     .km-baris{display:flex;gap:.5rem;align-items:center}
-    .km-baris input{flex:1}
-    .km-hitung{font-size:.8rem;color:var(--teks-redup);text-align:right}
-    .km-list{display:flex;flex-direction:column;gap:.9rem;margin-top:1rem}
-    .km-kartu{display:flex;gap:.9rem;background:var(--putih-bersih);border:1px solid var(--abu-gelap);border-radius:14px;padding:1rem 1.1rem;box-shadow:var(--bayangan);animation:slideUp .5s var(--ease) backwards}
-    .km-av{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--navbar);color:var(--emas);border:2px solid var(--emas)}
-    .km-isi{min-width:0;flex:1}
-    .km-atas{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:baseline}
-    .km-atas small{color:var(--teks-redup)}
-    .km-isi p{white-space:pre-line;word-break:break-word;margin:.3rem 0 .5rem}
-    .km-suka{border:1px solid var(--abu-gelap);background:transparent;color:var(--teks-redup);border-radius:999px;padding:.15rem .8rem;cursor:pointer;font-size:.85rem;font-family:inherit;transition:all .2s}
+    .km-baris input{flex:1;min-width:0}
+    .km-hitung{font-size:.78rem;color:var(--teks-redup);text-align:right;margin-top:.3rem}
+    .km-list{display:flex;flex-direction:column;gap:.85rem;margin-top:1rem}
+    .km-kartu{display:grid;grid-template-columns:46px minmax(0,1fr);gap:.95rem;padding:1.1rem 1.25rem;background:var(--putih-bersih);border:1px solid var(--abu-gelap);border-radius:var(--radius);box-shadow:var(--bayangan);transition:transform .3s var(--ease),border-color .3s,box-shadow .3s;animation:slideUp .5s var(--ease) backwards}
+    .km-kartu:hover{border-color:var(--emas);transform:translateY(-2px);box-shadow:var(--bayangan-kuat)}
+    .km-av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-judul);font-weight:700;font-size:1.1rem;background:linear-gradient(135deg,var(--emas-terang),var(--emas));color:#1a1405}
+    .km-isi{min-width:0}
+    .km-atas{display:flex;justify-content:space-between;align-items:baseline;gap:.15rem .8rem;flex-wrap:wrap}
+    .km-atas b{color:var(--aksen);font-size:1rem}
+    .dark-mode .km-atas b{color:var(--emas-terang)}
+    .km-atas small{color:var(--teks-redup);font-size:.78rem}
+    .km-isi p{margin:.35rem 0 .8rem;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+    .km-suka{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--abu-gelap);background:transparent;color:var(--teks-redup);border-radius:999px;padding:.2rem .9rem;cursor:pointer;font-size:.85rem;font-family:inherit;transition:all .2s}
     .km-suka:hover{border-color:#D9634E;color:#D9634E}
     .km-suka.sudah,[data-suka-situs].sudah{color:#D9634E;border-color:#D9634E}
-    [data-suka-situs].sudah{background:rgba(217,99,78,.12)}
+    .km-suka.sudah,[data-suka-situs].sudah{background:rgba(217,99,78,.1)}
+    @media(max-width:520px){.km-kartu{grid-template-columns:38px minmax(0,1fr);gap:.7rem;padding:.9rem}.km-av{width:38px;height:38px;font-size:.95rem}}
     `;
     document.head.appendChild(st);
 
@@ -73,6 +82,7 @@
             try { await api('suka', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ target, klien: klien() }) }); }
             catch (e) { if (e.status !== 409) throw e; }
         },
+        async ping() { await api('rpc/ping', { method: 'POST', body: JSON.stringify({ p_klien: klien() }) }); },
         async kunjungan() {
             try { await api('kunjungan', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ klien: klien() }) }); }
             catch (e) { if (e.status !== 409) throw e; }
@@ -83,22 +93,23 @@
     const Local = {
         async stat() {
             const kj = baca('lokalKunjungan', []);
-            return { pengunjung: kj.length ? 1 : 0, kunjungan: kj.length, komentar: baca('lokalKomentar', []).length, suka_situs: baca('lokalSuka', {}).situs || 0 };
+            return { pengunjung: kj.length ? 1 : 0, kunjungan: kj.length, komentar: baca('lokalKomentar', []).length, suka_situs: baca('lokalSuka', {}).situs || 0, online: 1 };
         },
         async daftar(off) { return baca('lokalKomentar', []).slice().reverse().slice(off, off + BATAS); },
         async hitungSuka() { return baca('lokalSuka', {}); },
         async kirim(nama, isi) { const k = baca('lokalKomentar', []); k.push({ id: Date.now(), nama, isi, dibuat: new Date().toISOString() }); tulis('lokalKomentar', k); },
         async suka(target) { const s = baca('lokalSuka', {}); s[target] = (s[target] || 0) + 1; tulis('lokalSuka', s); },
+        async ping() {},
         async kunjungan() { const k = baca('lokalKunjungan', []); k.push(hari()); tulis('lokalKunjungan', k); }
     };
     const D = ONLINE ? Remote : Local;
 
     /* ---------- Suka (diingat per perangkat) ---------- */
-    const sudahSuka = t => baca('sukaSaya', []).indexOf(t) >= 0;
+    const sudahSuka = t => baca(SK, []).indexOf(t) >= 0;
     async function sukai(target) {
         if (sudahSuka(target)) return false;
         try { await D.suka(target); } catch (e) { pesan('Gagal menyimpan suka. Coba lagi.', 'galat'); return false; }
-        const a = baca('sukaSaya', []); a.push(target); tulis('sukaSaya', a);
+        const a = baca(SK, []); a.push(target); tulis(SK, a);
         return true;
     }
 
@@ -106,8 +117,15 @@
     async function lacak() {
         const lokal = ['localhost', '127.0.0.1', '::1', ''].indexOf(location.hostname) >= 0;
         if (lokal && ONLINE && !HITUNG_DI_LOKAL) return;
-        if (baca('kunjunganHari', '') === hari()) return;
-        try { await D.kunjungan(); tulis('kunjunganHari', hari()); } catch (e) {}
+        let sudah = null; try { sudah = sessionStorage.getItem('kunjunganSesi'); } catch (e) {}
+        if (sudah) return;
+        try { await D.kunjungan(); try { sessionStorage.setItem('kunjunganSesi', '1'); } catch (e) {} } catch (e) {}
+    }
+    /* Denyut jantung: memberi tahu server "saya sedang online" tiap 30 detik */
+    function denyut() {
+        const kirim = () => { if (!document.hidden) D.ping().then(isiStat).catch(() => {}); };
+        kirim(); setInterval(kirim, 30000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) kirim(); });
     }
 
     /* ---------- Statistik di halaman mana pun ---------- */
@@ -250,7 +268,8 @@
     /* ---------- Jalankan ---------- */
     menuTambah();
     lacak().then(isiStat);
+    denyut();
     pasangSukaSitus();
-    setInterval(isiStat, 60000);
+    setInterval(isiStat, 15000);
     const app = q('#komunitas-app'); if (app) halaman(app);
 })();
