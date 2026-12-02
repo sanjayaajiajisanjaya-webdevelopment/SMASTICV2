@@ -11,7 +11,7 @@
     const SUPABASE_KEY = 'sb_publishable_1cO5mRJpVKZ1XB6w_HKVJg_kbZ9OXmb';
     const HITUNG_DI_LOKAL = false;   // true = kunjungan dari localhost ikut dihitung
 
-    const ONLINE = !!(SUPABASE_URL && SUPABASE_KEY);
+    const ONLINE = ('https://tcfknpjovwrrfrmonqqb.supabase.co/rest/v1/'; 'sb_publishable_1cO5mRJpVKZ1XB6w_HKVJg_kbZ9OXmb';);
     const BATAS = 20, MAKS_NAMA = 30, MAKS_ISI = 500, JEDA = 30000;
     const KATA_DILARANG = ['admin', 'kepala sekolah', 'super admin', 'operator'];
 
