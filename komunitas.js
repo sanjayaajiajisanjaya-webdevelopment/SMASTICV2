@@ -78,10 +78,8 @@
         async daftar(off) { return (await api('komentar?select=id,nama,isi,dibuat&order=dibuat.desc&limit=' + BATAS + '&offset=' + off)) || []; },
         async hitungSuka() { const r = (await api('hitung_suka?select=target,jumlah')) || [], m = {}; r.forEach(x => { m[x.target] = Number(x.jumlah); }); return m; },
         async kirim(nama, isi) { await api('komentar', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nama, isi }) }); },
-        async suka(target) {
-            try { await api('suka', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ target, klien: klien() }) }); }
-            catch (e) { if (e.status !== 409) throw e; }
-        },
+        async toggle(target) { return (await api('rpc/toggle_suka', { method: 'POST', body: JSON.stringify({ p_target: target, p_klien: klien() }) })) === true; },
+        async milik() { return (await api('rpc/saya_suka', { method: 'POST', body: JSON.stringify({ p_klien: klien() }) })) || []; },
         async ping() { await api('rpc/ping', { method: 'POST', body: JSON.stringify({ p_klien: klien() }) }); },
         async kunjungan() {
             try { await api('kunjungan', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ klien: klien() }) }); }
@@ -98,19 +96,26 @@
         async daftar(off) { return baca('lokalKomentar', []).slice().reverse().slice(off, off + BATAS); },
         async hitungSuka() { return baca('lokalSuka', {}); },
         async kirim(nama, isi) { const k = baca('lokalKomentar', []); k.push({ id: Date.now(), nama, isi, dibuat: new Date().toISOString() }); tulis('lokalKomentar', k); },
-        async suka(target) { const s = baca('lokalSuka', {}); s[target] = (s[target] || 0) + 1; tulis('lokalSuka', s); },
+        async toggle(target) { const s = baca('lokalSuka', {}), ada = milik.indexOf(target) >= 0; s[target] = Math.max(0, (s[target] || 0) + (ada ? -1 : 1)); tulis('lokalSuka', s); return !ada; },
+        async milik() { return baca(SK, []); },
         async ping() {},
         async kunjungan() { const k = baca('lokalKunjungan', []); k.push(hari()); tulis('lokalKunjungan', k); }
     };
     const D = ONLINE ? Remote : Local;
 
-    /* ---------- Suka (diingat per perangkat) ---------- */
-    const sudahSuka = t => baca(SK, []).indexOf(t) >= 0;
+    /* ---------- Suka: SERVER adalah sumber kebenaran, penyimpanan browser hanya cadangan ---------- */
+    let milik = baca(SK, []);
+    const sudahSuka = t => milik.indexOf(t) >= 0;
+    async function sinkron() {
+        try { const r = await D.milik(); if (Array.isArray(r)) { milik = r; tulis(SK, milik); } } catch (e) {}
+    }
+    // true = sekarang disukai, false = suka dibatalkan, null = gagal
     async function sukai(target) {
-        if (sudahSuka(target)) return false;
-        try { await D.suka(target); } catch (e) { pesan('Gagal menyimpan suka. Coba lagi.', 'galat'); return false; }
-        const a = baca(SK, []); a.push(target); tulis(SK, a);
-        return true;
+        let v;
+        try { v = await D.toggle(target); } catch (e) { pesan('Gagal menyimpan suka. Coba lagi.', 'galat'); return null; }
+        milik = milik.filter(x => x !== target); if (v) milik.push(target);
+        tulis(SK, milik);
+        return v;
     }
 
     /* ---------- Pelacakan kunjungan ---------- */
@@ -144,8 +149,8 @@
             };
             tampil();
             b.onclick = async () => {
-                if (sudahSuka('situs')) { pesan('Terima kasih, kamu sudah menyukai website ini 💚', 'info'); return; }
-                if (await sukai('situs')) { pesan('Terima kasih! 💚', 'sukses'); tampil(); isiStat(); }
+                const v = await sukai('situs'); if (v === null) return;
+                pesan(v ? 'Terima kasih! 💚' : 'Suka dibatalkan', v ? 'sukses' : 'info'); tampil(); isiStat();
             };
         });
     }
@@ -233,12 +238,10 @@
         q('#kmList').onclick = async e => {
             const b = e.target.closest('.km-suka'); if (!b) return;
             const t = b.dataset.t;
-            if (sudahSuka(t)) { pesan('Kamu sudah menyukai komentar ini', 'info'); return; }
-            if (await sukai(t)) {
-                b.classList.add('sudah'); q('i', b).className = 'fa fa-heart';
-                const s = q('span', b); s.textContent = (Number(s.textContent) || 0) + 1;
-                isiStat();
-            }
+            const v = await sukai(t); if (v === null) return;
+            b.classList.toggle('sudah', v); q('i', b).className = 'fa ' + (v ? 'fa-heart' : 'fa-heart-o');
+            const s = q('span', b); s.textContent = Math.max(0, (Number(s.textContent) || 0) + (v ? 1 : -1));
+            isiStat();
         };
 
         q('#kmKirim').onclick = async () => {
@@ -270,6 +273,7 @@
     lacak().then(isiStat);
     denyut();
     pasangSukaSitus();
-    setInterval(isiStat, 15000);
-    const app = q('#komunitas-app'); if (app) halaman(app);
+    const app = q('#komunitas-app');
+    sinkron().then(() => { pasangSukaSitus(); if (app) halaman(app); });   // tanya server dulu: perangkat ini sudah suka atau belum
+    setInterval(() => { isiStat(); sinkron().then(pasangSukaSitus); }, 15000);
 })();
