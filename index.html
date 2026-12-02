@@ -7,12 +7,14 @@
     <meta name="description" content="SMA Sains Tahfizh Islamic Center Kabupaten Siak: sains, tahfidz Al-Qur'an, dan akhlak mulia.">
     <title>SMA SAINS TAHFIZH ISLAMIC CENTER</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="slider.css">
     <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
 </head>
 <body data-base="" data-halaman="beranda">
     <nav id="navbar" class="navbar"></nav>
 
     <section class="hero">
+        <div class="hero-slider" data-slider="beranda" aria-hidden="true"></div>
         <span class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
         <span class="hero-lencana"><i class="fa fa-star"></i> Akreditasi A (Unggul)</span>
         <h1>SMA SAINS TAHFIZH<br><span class="emas">Islamic Center Kabupaten Siak</span></h1>
@@ -31,7 +33,6 @@
             <div class="stat muncul"><i class="fa fa-language"></i><b data-hitung="3" data-suf=" Bahasa">0</b><small>Indonesia • Inggris • Arab</small></div>
             <div class="stat muncul"><i class="fa fa-users"></i><b data-hitung="6">0</b><small>Organisasi &amp; ekskul</small></div>
         </div>
-    </div>
     </div>
 
     <section class="muncul">
@@ -107,10 +108,10 @@
     <section class="muncul">
         <h2><i class="fa fa-bar-chart"></i> Statistik Website</h2>
         <div class="stat-grid">
-            <div class="stat"><i class="fa fa-users"></i><b data-stat="pengunjung">–</b><small>Pengunjung unik</small></div>
+            <div class="stat"><i class="fa fa-signal"></i><b data-stat="online">–</b><small><span class="titik-live"></span>Pengunjung online</small></div>
             <div class="stat"><i class="fa fa-eye"></i><b data-stat="kunjungan">–</b><small>Total kunjungan</small></div>
-            <div class="stat"><i class="fa fa-comments-o"></i><b data-stat="komentar">–</b><small>Komentar</small></div>
-            <div class="stat"><i class="fa fa-heart"></i><b data-stat="suka_situs">–</b><small>Suka website ini</small></div>
+            <div class="stat"><i class="fa fa-comments-o"></i><b data-stat="komentar">–</b><small>Jumlah komentar</small></div>
+            <div class="stat"><i class="fa fa-heart"></i><b data-stat="suka_situs">–</b><small>Jumlah suka</small></div>
         </div>
         <div style="text-align:center;margin-top:1rem">
             <button class="btn btn-kecil btn-abu" data-suka-situs style="padding:.6rem 1.6rem;font-size:.95rem"><i class="fa fa-heart-o"></i> Suka website ini</button>
@@ -126,6 +127,7 @@
 
     <footer id="footer"></footer>
     <script src="script.js"></script>
+    <script src="slider.js"></script>
     <script src="komunitas.js"></script>
 </body>
 </html>
