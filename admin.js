@@ -76,6 +76,7 @@
             else if (aksi === 'sandi') {
                 const p = await tanya('Reset password: ' + a.nama, 'Password baru', 'password');
                 if (!p) return;
+                if (p.length < 6) { toast('Password minimal 6 karakter', 'galat'); return; }
                 a.password = await hashPassword(p, a.username); a.wajibGanti = false;
             }
             else if (aksi === 'wajah') { if (!(await konfirmasi('Hapus data wajah ' + a.nama + '? Pengguna harus mendaftarkan ulang.', 'Reset'))) return; a.wajah = null; }
@@ -120,6 +121,7 @@
         } else {
             v.username = v.username.trim();
             if (!v.username || !v.password) { toast('Username dan password tidak boleh kosong', 'galat'); return; }
+            if (v.password.length < 6) { toast('Password minimal 6 karakter', 'galat'); return; }
             if (akunList.some(x => x.username.toLowerCase() === v.username.toLowerCase())) { toast('Username sudah dipakai', 'galat'); return; }
             akunList.push({ username: v.username, nama: v.nama, gender: v.gender, jenis, bidang: v.bidang,
                 password: await hashPassword(v.password, v.username), status: 'aktif',
@@ -314,7 +316,7 @@
         };
         $('#bk-unduh', w).onclick = () => {
             const data = {};
-            KUNCI_DATA.forEach(k => { const v = localStorage.getItem(k); if (v) data[k] = JSON.parse(v); });
+            KUNCI_DATA.filter(k => k !== 'dataAkunSMA').forEach(k => { const v = localStorage.getItem(k); if (v) data[k] = JSON.parse(v); });   // akun sekarang online, tidak ikut cadangan lokal
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([JSON.stringify({ versi: 1, dibuat: new Date().toISOString(), data }, null, 2)], { type: 'application/json' }));
             a.download = 'cadangan-sekolah-' + hariIni() + '.json'; a.click();
@@ -328,15 +330,15 @@
                     const o = JSON.parse(rd.result);
                     if (!o.data || typeof o.data !== 'object') throw new Error('format salah');
                     if (!(await konfirmasi('Data saat ini akan ditimpa oleh isi cadangan. Lanjutkan?', 'Pulihkan'))) return;
-                    KUNCI_DATA.forEach(k => { if (o.data[k] !== undefined) localStorage.setItem(k, JSON.stringify(o.data[k])); });
+                    KUNCI_DATA.filter(k => k !== 'dataAkunSMA').forEach(k => { if (o.data[k] !== undefined) localStorage.setItem(k, JSON.stringify(o.data[k])); });   // akun online tidak ditimpa
                     toast('✅ Data dipulihkan', 'sukses'); setTimeout(() => location.reload(), 800);
                 } catch (err) { toast('❌ File cadangan tidak valid', 'galat'); }
             };
             rd.readAsText(f);
         };
         $('#bk-reset', w).onclick = async () => {
-            if (!(await konfirmasi('SEMUA data (akun, absensi, berita, dll.) akan dihapus dan dikembalikan ke awal. Yakin?', 'Reset'))) return;
-            KUNCI_DATA.concat(['akunSedangAktif']).forEach(k => localStorage.removeItem(k));
+            if (!(await konfirmasi('Semua data LOKAL di browser ini (absensi, berita, tugas, dll.) akan dihapus. Akun & login online TIDAK ikut terhapus. Yakin?', 'Reset'))) return;
+            KUNCI_DATA.filter(k => k !== 'dataAkunSMA').forEach(k => localStorage.removeItem(k));
             location.href = '../index.html';
         };
     }
