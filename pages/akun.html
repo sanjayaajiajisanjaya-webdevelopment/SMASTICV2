@@ -25,7 +25,7 @@
                 <div class="form-group"><label for="daftar-lahir">Tanggal Lahir</label><input type="date" id="daftar-lahir"></div>
                 <div class="form-group"><label for="daftar-nisn" id="label-nisn">NISN</label><input type="text" id="daftar-nisn" placeholder="Nomor induk siswa nasional"></div>
                 <div class="form-group"><label for="daftar-user">Username</label><input type="text" id="daftar-user" placeholder="Bebas, misalnya NISN atau nama"></div>
-                <div class="form-group"><label for="daftar-pass">Password</label><input type="password" id="daftar-pass" placeholder="Bebas, tanpa syarat"></div>
+                <div class="form-group"><label for="daftar-pass">Password</label><input type="password" id="daftar-pass" placeholder="Minimal 6 karakter"></div>
                 <div class="form-group"><label for="daftar-jenis">Jenis Akun</label>
                     <select id="daftar-jenis" onchange="ubahPilihanJenis()">
                         <option value="murid">Murid (Siswa / Siswi)</option><option value="guru">Guru</option><option value="staff">Staff TU</option></select></div>
@@ -69,6 +69,7 @@
                 tglLahir: $('#daftar-lahir').value, nisn: $('#daftar-nisn').value
             };
             if (!data.nama.trim() || !data.username || !data.password) { toast('⚠️ Lengkapi nama, username, dan password!', 'peringatan'); return; }
+            if (data.password.length < 6) { toast('⚠️ Password minimal 6 karakter', 'peringatan'); return; }
             if (data.jenis === 'murid' && (!data.tglLahir || !data.nisn.trim())) { toast('⚠️ Murid wajib mengisi tanggal lahir dan NISN', 'peringatan'); return; }
             if (await daftarAkun(data)) {
                 ['daftar-nama', 'daftar-user', 'daftar-pass', 'daftar-lahir', 'daftar-nisn'].forEach(i => $('#' + i).value = '');
