@@ -1188,3 +1188,6 @@ function tampilDiagnosa() {
     for (const f of ['fitur.js', 'fitur2.js']) await muatModul(f);
     if (/[?&]diag\b/.test(location.search)) setTimeout(tampilDiagnosa, 800);
 })();
+
+/* === Tahap 1 Supabase: muat sistem akun online (jangan dihapus) === */
+(function () { const s = document.createElement("script"); s.src = BASE + "auth-supabase.js"; document.body.appendChild(s); })();
