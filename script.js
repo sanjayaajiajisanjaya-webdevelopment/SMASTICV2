@@ -9,10 +9,10 @@ function laporError(pesan) {
     if (!b) {
         b = document.createElement('div'); b.id = 'errBanner';
         b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;max-height:40vh;overflow:auto;background:#7a1f12;color:#fff;font:13px/1.5 monospace;padding:.6rem 1rem;box-shadow:0 -4px 20px rgba(0,0,0,.4)';
-        b.innerHTML = '<b>⚠ Ada kesalahan pada halaman ini (hanya tampil saat pengembangan). Kirim teks di bawah ke asisten:</b>';
+        b.innerHTML = '<b>Log Error Pengembangan (localhost):</b>';
         document.body.appendChild(b);
     }
-    const p = document.createElement('div'); p.textContent = '• ' + pesan; b.appendChild(p);
+    const p = document.createElement('div'); p.textContent = '- ' + pesan; b.appendChild(p);
 }
 addEventListener('error', e => { if (e.message) laporError(e.message + ' [' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ']'); });
 addEventListener('unhandledrejection', e => laporError('Error async: ' + ((e.reason && e.reason.message) || e.reason)));
@@ -142,7 +142,7 @@ function muat(k, cadangan) {
 function simpan(k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); return true; }
     catch (e) {
-        toast('❌ Penyimpanan browser penuh. Hapus beberapa foto/data lalu coba lagi.', 'galat');
+        toast('Penyimpanan browser penuh. Hapus beberapa foto/data lalu coba lagi.', 'galat');
         return false;
     }
 }
@@ -243,6 +243,64 @@ function migrasi() {
             bidang: 'Pengelola Website', status: 'aktif', waliKelas: '', kelasAmpu: [], wajah: null, tglLahir: '', nisn: '', wajibGanti: true, dibuat: Date.now() });
         ubah = true;
     }
+    if (!localStorage.getItem('smasticSeedV2')) {
+        const tambahAkun = (u) => { if (!akunList.some(x => x.username === u.username)) { akunList.push(u); ubah = true; } };
+        tambahAkun({ username: 'milasari', nama: 'Mila Sari Usman, S.Si', password: 'guru123', jenis: 'guru', gender: 'P',
+            bidang: 'matematika', status: 'aktif', waliKelas: 'XII AL-BIRUNI', kelasAmpu: ['XII AL-BIRUNI', 'XII AL-JAHIZ'],
+            wajah: null, tglLahir: '1991-05-14', nisn: '199105142018012001', dibuat: Date.now() });
+        tambahAkun({ username: 'ajisanjaya', nama: 'Aji Sanjaya', password: 'murid123', jenis: 'murid', gender: 'L',
+            bidang: 'XII AL-BIRUNI', status: 'aktif', waliKelas: '', kelasAmpu: [],
+            wajah: null, tglLahir: '2008-08-17', nisn: '0084129310', dibuat: Date.now() });
+        tambahAkun({ username: 'isrianto', nama: 'Isrianto', password: 'staff123', jenis: 'staff', gender: 'L',
+            bidang: 'administrasi', status: 'aktif', waliKelas: '', kelasAmpu: [],
+            wajah: null, tglLahir: '1988-03-11', nisn: '198803112015011002', dibuat: Date.now() });
+
+        const hi = hariIni();
+        if (!localStorage.getItem('dataPengumuman')) {
+            simpan('dataPengumuman', [
+                { id: 101, tanggal: hi, judul: 'Persiapan Ujian Sanad Tahfidz Semester Genap', isi: 'Seluruh siswa diharapkan menuntaskan setoran murajaah minimal 1 minggu sebelum jadwal tasmi terbuka.', untuk: 'semua' },
+                { id: 102, tanggal: hi, judul: 'Rapat Evaluasi Wali Kelas & Guru Mapel', isi: 'Dilaksanakan hari Jumat pukul 13.30 WIB di ruang majelis guru.', untuk: 'guru' }
+            ]);
+        }
+        if (!localStorage.getItem('dataJadwal')) {
+            simpan('dataJadwal', [
+                { id: 201, kelas: 'XII AL-BIRUNI', hari: 'Senin', jam: '07:15 - 08:35', mapel: 'tahfidz', guru: 'Wendi Maulana, Lc, M.Ag' },
+                { id: 202, kelas: 'XII AL-BIRUNI', hari: 'Senin', jam: '08:35 - 09:55', mapel: 'matematika', guru: 'Mila Sari Usman, S.Si' },
+                { id: 203, kelas: 'XII AL-BIRUNI', hari: 'Senin', jam: '10:15 - 11:35', mapel: 'fisika', guru: 'Riyanto, S.Pd' },
+                { id: 204, kelas: 'XII AL-BIRUNI', hari: 'Selasa', jam: '07:15 - 08:35', mapel: 'bahasa arab', guru: 'Peri Irawan, S.Pd' },
+                { id: 205, kelas: 'XII AL-BIRUNI', hari: 'Selasa', jam: '08:35 - 09:55', mapel: 'informatika', guru: 'Al-Aziz Agnes, S.Kom' },
+                { id: 206, kelas: 'XII AL-BIRUNI', hari: 'Rabu', jam: '07:15 - 08:35', mapel: 'kimia', guru: 'Sadi Saputra, S.Pd' },
+                { id: 207, kelas: 'XII AL-BIRUNI', hari: 'Rabu', jam: '08:35 - 09:55', mapel: 'bahasa inggris', guru: 'Rusdi Darussman, S.Pd' },
+                { id: 208, kelas: 'XII AL-BIRUNI', hari: 'Kamis', jam: '07:15 - 08:35', mapel: 'biologi', guru: 'Nadia Manik Pertiwi, S.Si' },
+                { id: 209, kelas: 'XII AL-BIRUNI', hari: 'Kamis', jam: '08:35 - 09:55', mapel: 'bahasa Indonesia', guru: 'Yenisma Safitri, S.Pd' },
+                { id: 210, kelas: 'XII AL-BIRUNI', hari: 'Jumat', jam: '07:15 - 08:35', mapel: 'PAI', guru: 'Untung Slamet Mulyono, S.Ag' },
+                { id: 211, kelas: 'XII AL-BIRUNI', hari: 'Jumat', jam: '08:35 - 09:55', mapel: 'BMR', guru: 'Frenki Putra Farma, S.Pd.I' },
+                { id: 212, kelas: 'XII AL-BIRUNI', hari: 'Sabtu', jam: '07:30 - 09:00', mapel: 'tahfidz', guru: 'Dian Lailatul Mukarromah, S.Ag' }
+            ]);
+        }
+        if (!localStorage.getItem('dataTahfidz')) {
+            simpan('dataTahfidz', [
+                { id: 301, u: 'ajisanjaya', nama: 'Aji Sanjaya', kelas: 'XII AL-BIRUNI', tgl: hi, juz: 30, surah: 'An-Naba 1 - 40', halaman: 'Hal. 582-583', predikat: 'Mumtaz', catatan: 'Tajwid dan kelancaran sangat baik', guru: 'Wendi Maulana, Lc, M.Ag' },
+                { id: 302, u: 'ajisanjaya', nama: 'Aji Sanjaya', kelas: 'XII AL-BIRUNI', tgl: hi, juz: 29, surah: 'Al-Mulk 1 - 30', halaman: 'Hal. 562-564', predikat: 'Jayyid Jiddan', catatan: 'Pertahankan makhraj huruf', guru: 'Wendi Maulana, Lc, M.Ag' }
+            ]);
+        }
+        if (!localStorage.getItem('dataNilai')) {
+            simpan('dataNilai', [
+                { id: 401, u: 'ajisanjaya', nama: 'Aji Sanjaya', kelas: 'XII AL-BIRUNI', mapel: 'matematika', jenis: 'Ulangan Harian', nilai: 90, tgl: hi, guru: 'Mila Sari Usman, S.Si' },
+                { id: 402, u: 'ajisanjaya', nama: 'Aji Sanjaya', kelas: 'XII AL-BIRUNI', mapel: 'informatika', jenis: 'Praktik', nilai: 94, tgl: hi, guru: 'Al-Aziz Agnes, S.Kom' },
+                { id: 403, u: 'ajisanjaya', nama: 'Aji Sanjaya', kelas: 'XII AL-BIRUNI', mapel: 'fisika', jenis: 'Tugas', nilai: 88, tgl: hi, guru: 'Riyanto, S.Pd' }
+            ]);
+        }
+        if (!localStorage.getItem('dataKalender')) {
+            const ym = hi.slice(0, 7);
+            simpan('dataKalender', [
+                { id: 501, judul: 'Tasmi & Evaluasi Tahfidz', jenis: 'kegiatan', tgl: ym + '-12', sampai: '' },
+                { id: 502, judul: 'Rapat Dewan Guru & Wali Kelas', jenis: 'rapat', tgl: ym + '-18', sampai: '' },
+                { id: 503, judul: 'Penilaian Tengah Semester', jenis: 'ujian', tgl: ym + '-22', sampai: ym + '-26' }
+            ]);
+        }
+        try { localStorage.setItem('smasticSeedV2', '1'); } catch (e) {}
+    }
     if (ubah) simpan('dataAkunSMA', akunList);
     let ubahAbs = false;
     riwayatAbsen.forEach(d => {
@@ -305,7 +363,7 @@ async function ubahDataDiri(username) {
     if (!v) return;
     u.tglLahir = v.tglLahir; u.nisn = v.nisn.trim();
     simpan('dataAkunSMA', akunList);
-    toast('✅ Data diri disimpan', 'sukses');
+    toast('Data diri disimpan', 'sukses');
     if (typeof renderInfoAkun === 'function') renderInfoAkun();
     if ($('#panel-pantau')) renderPantau();
 }
@@ -544,11 +602,11 @@ function updateAksesMenu() {
    ===================================================== */
 async function daftarAkun(d) {
     d.nama = d.nama.trim();
-    if (!d.nama || !d.username || !d.password) { toast('⚠️ Nama, username, dan password tidak boleh kosong', 'peringatan'); return false; }
-    if (!['murid', 'guru', 'staff'].includes(d.jenis)) { toast('❌ Jenis akun tidak valid', 'galat'); return false; }
-    if (!['L', 'P'].includes(d.gender)) { toast('❌ Pilih jenis kelamin', 'galat'); return false; }
+    if (!d.nama || !d.username || !d.password) { toast('Nama, username, dan password tidak boleh kosong', 'peringatan'); return false; }
+    if (!['murid', 'guru', 'staff'].includes(d.jenis)) { toast('Jenis akun tidak valid', 'galat'); return false; }
+    if (!['L', 'P'].includes(d.gender)) { toast('Pilih jenis kelamin', 'galat'); return false; }
     segarkan();
-    if (akunList.some(a => a.username.toLowerCase() === d.username.toLowerCase())) { toast('❌ Username "' + d.username + '" sudah dipakai!', 'galat'); return false; }
+    if (akunList.some(a => a.username.toLowerCase() === d.username.toLowerCase())) { toast('Username "' + d.username + '" sudah dipakai', 'galat'); return false; }
     akunList.push({
         username: d.username, nama: d.nama, gender: d.gender, jenis: d.jenis, bidang: d.bidang,
         tglLahir: d.tglLahir || '', nisn: (d.nisn || '').trim(),
@@ -556,25 +614,25 @@ async function daftarAkun(d) {
         status: 'menunggu', waliKelas: '', kelasAmpu: [], wajah: null, dibuat: Date.now()
     });
     simpan('dataAkunSMA', akunList);
-    toast('✅ Akun dibuat untuk ' + d.nama + '. Tunggu persetujuan Super Admin sebelum login.', 'sukses');
+    toast('Akun dibuat untuk ' + d.nama + '. Tunggu persetujuan Super Admin sebelum login.', 'sukses');
     return true;
 }
 async function loginAkun(user, pass) {
     segarkan();
     const a = akunList.find(x => x.username === user);
-    if (!a || !(await cocokPassword(a, pass))) { toast('❌ Username atau kata sandi salah', 'galat'); return false; }
-    if (a.status === 'menunggu') { toast('⏳ Akun Anda masih menunggu persetujuan Super Admin', 'peringatan'); return false; }
-    if (a.status !== 'aktif') { toast('🚫 Akun Anda dinonaktifkan. Hubungi Super Admin', 'galat'); return false; }
+    if (!a || !(await cocokPassword(a, pass))) { toast('Username atau kata sandi salah', 'galat'); return false; }
+    if (a.status === 'menunggu') { toast('Akun Anda masih menunggu persetujuan Super Admin', 'peringatan'); return false; }
+    if (a.status !== 'aktif') { toast('Akun Anda dinonaktifkan. Hubungi Super Admin', 'galat'); return false; }
     if (a.password === pass) { a.password = await hashPassword(pass, a.username); simpan('dataAkunSMA', akunList); }
     localStorage.setItem('akunSedangAktif', a.username);
-    toast('✅ Selamat datang, ' + a.nama + '!', 'sukses');
-    setTimeout(() => window.location.reload(), 700);
+    toast('Selamat datang, ' + a.nama, 'sukses');
+    setTimeout(() => window.location.reload(), 600);
     return true;
 }
 function logoutAkun(diam) {
     localStorage.removeItem('akunSedangAktif');
-    if (!diam) toast('🔓 Berhasil keluar', 'sukses');
-    setTimeout(() => { window.location.href = BASE + 'index.html'; }, 600);
+    if (!diam) toast('Berhasil keluar dari akun', 'sukses');
+    setTimeout(() => { window.location.href = BASE + 'index.html'; }, 550);
 }
 async function hapusAkunSaya() {
     if (!akunAktif) return;
@@ -582,7 +640,7 @@ async function hapusAkunSaya() {
     if (!(await konfirmasi('PERINGATAN: akun akan dihapus selamanya.\nYakin melanjutkan?', 'Hapus Akun'))) return;
     akunList = akunList.filter(a => a.username !== akunAktif.username);
     simpan('dataAkunSMA', akunList);
-    toast('🗑️ Akun dihapus', 'sukses');
+    toast('Akun dihapus', 'sukses');
     logoutAkun(true);
 }
 async function ubahPasswordSaya() {
@@ -591,12 +649,12 @@ async function ubahPasswordSaya() {
         { k: 'baru', label: 'Password baru', tipe: 'password' },
         { k: 'ulang', label: 'Ulangi password baru', tipe: 'password' }]);
     if (!v) return;
-    if (!(await cocokPassword(akunAktif, v.lama))) { toast('❌ Password lama salah', 'galat'); return; }
-    if (v.baru !== v.ulang) { toast('❌ Ulangi password tidak sama', 'galat'); return; }
+    if (!(await cocokPassword(akunAktif, v.lama))) { toast('Password lama salah', 'galat'); return; }
+    if (v.baru !== v.ulang) { toast('Ulangi password tidak sama', 'galat'); return; }
     akunAktif.password = await hashPassword(v.baru, akunAktif.username);
     akunAktif.wajibGanti = false;
     simpan('dataAkunSMA', akunList);
-    toast('✅ Password diperbarui', 'sukses');
+    toast('Password diperbarui', 'sukses');
     if (typeof renderInfoAkun === 'function') renderInfoAkun();
 }
 
@@ -648,7 +706,7 @@ function buatRecord(u, status, metode, alasan, extra) {
 function simpanRecord(r) { riwayatAbsen = muat('dataAbsensi', []); riwayatAbsen.push(r); simpan('dataAbsensi', riwayatAbsen); }
 function sudahAbsen() {
     segarkan();
-    if (absenHariIni(akunAktif.username)) { toast('⚠️ Anda sudah absen hari ini', 'peringatan'); return true; }
+    if (absenHariIni(akunAktif.username)) { toast('Anda sudah absen hari ini', 'peringatan'); return true; }
     return false;
 }
 function catatHadirOleh(u, metode, extra) {
@@ -668,7 +726,7 @@ async function absenSakitIzin(status) {
     if (sudahAbsen()) return;
     const alasan = await tanya('Status: ' + status.toUpperCase(), 'Alasan / keterangan (wajib)');
     if (alasan === null) return;
-    if (!alasan.trim()) { toast('❌ Alasan wajib diisi', 'galat'); return; }
+    if (!alasan.trim()) { toast('Alasan wajib diisi', 'galat'); return; }
     const r = buatRecord(akunAktif, status, 'manual', alasan.trim());
     simpanRecord(r);
     kartuHadir(akunAktif, r);
@@ -715,9 +773,9 @@ function absenToken(kode) {
     if (!kode || !kode.trim()) { toast('Masukkan kode token', 'galat'); return; }
     if (sudahAbsen()) return;
     const kunci = sisaKunciToken();
-    if (kunci) { toast(`⛔ Terlalu banyak token salah. Coba lagi dalam ${kunci} detik.`, 'galat'); return; }
+    if (kunci) { toast(`Terlalu banyak token salah. Coba lagi dalam ${kunci} detik.`, 'galat'); return; }
     const v = validasiToken(kode, akunAktif);
-    if (!v.ok) { if (v.salah) catatGagalToken(); toast('❌ ' + v.pesan, 'galat'); return; }
+    if (!v.ok) { if (v.salah) catatGagalToken(); toast(v.pesan, 'galat'); return; }
     resetGagalToken();
     catatHadir('token', { token: v.token.kode, tokenDari: v.token.pembuatNama });
 }
@@ -731,7 +789,7 @@ function buatToken() {
     const t = { kode: kodeAcak(), kunci: k, pembuat: akunAktif.username, pembuatNama: akunAktif.nama,
         dibuat: Date.now(), berlaku: Date.now() + menit * 60000, maks };
     dataToken.push(t); simpan('dataToken', dataToken);
-    toast('🔑 Token dibuat: ' + t.kode, 'sukses');
+    toast('Token dibuat: ' + t.kode, 'sukses');
     renderPantau();
 }
 function layarToken(kode) {
@@ -776,7 +834,7 @@ function ubahStatusOleh(username, status) {
     riwayatAbsen = riwayatAbsen.filter(d => !(d.pengguna === username && d.tanggal === pantau.tanggal));
     riwayatAbsen.push(buatRecord(u, status, 'manual', 'Dicatat oleh ' + akunAktif.nama, { tanggal: pantau.tanggal }));
     simpan('dataAbsensi', riwayatAbsen);
-    toast('✅ Status ' + u.nama + ' → ' + status.toUpperCase(), 'sukses');
+    toast('Status ' + u.nama + ' -> ' + status.toUpperCase(), 'sukses');
     renderPantau();
 }
 async function tandaiAlpa() {
@@ -788,7 +846,7 @@ async function tandaiAlpa() {
     riwayatAbsen = muat('dataAbsensi', []);
     belum.forEach(u => riwayatAbsen.push(buatRecord(u, u.jenis === 'murid' ? 'alpa' : 'tanpa keterangan', 'manual', 'Dicatat oleh ' + akunAktif.nama, { tanggal: pantau.tanggal })));
     simpan('dataAbsensi', riwayatAbsen);
-    toast('✅ ' + belum.length + ' data ditandai', 'sukses');
+    toast(belum.length + ' data ditandai', 'sukses');
     renderPantau();
 }
 function csvPantau() {
@@ -821,10 +879,10 @@ function renderPantau() {
         const r = riwayatAbsen.find(d => d.pengguna === u.username && d.tanggal === pantau.tanggal);
         const c = rekapBulan(u.username, bulan), punya = u.wajah && u.wajah.length;
         const nis = nisnDari(u);
-        return `<tr><td>${i + 1}</td><td>${esc(u.nama)}<br><small class="hint">${u.gender === 'L' ? '♂' : u.gender === 'P' ? '♀' : ''} ${esc(rolLabel(u))}${nis ? ' • ' + esc(nis) : ''}</small></td>
+        return `<tr><td>${i + 1}</td><td>${esc(u.nama)}<br><small class="hint">${u.gender === 'L' ? 'L' : u.gender === 'P' ? 'P' : '-'} • ${esc(rolLabel(u))}${nis ? ' • ' + esc(nis) : ''}</small></td>
             <td>${r ? `<span class="${kelasStatus(r.status)}">${esc(r.status.toUpperCase())}</span>${r.terlambat ? ' <span class="telat">(terlambat)</span>' : ''}` : '<span class="hint">Belum absen</span>'}</td>
-            <td>${r ? esc(r.metode) + (r.skorWajah ? ' (' + r.skorWajah + '%)' : '') + (r.anti ? ' 👁' : '') : '-'}</td><td>${r ? esc(r.jam) : '-'}</td><td>${r ? esc(r.alasan) : '-'}</td>
-            <td>${punya ? '✅' : '—'}${boleh ? ` <button class="btn btn-kecil btn-abu" data-p="wajahu" data-u="${esc(u.username)}">${punya ? 'Ulangi' : 'Daftarkan'}</button>` : ''}</td>
+            <td>${r ? esc(r.metode) + (r.skorWajah ? ' (' + r.skorWajah + '%)' : '') + (r.anti ? ' <i class="fa fa-eye" title="Anti-foto"></i>' : '') : '-'}</td><td>${r ? esc(r.jam) : '-'}</td><td>${r ? esc(r.alasan) : '-'}</td>
+            <td>${punya ? '<span class="badge aktif">Ada</span>' : '<span class="hint">Belum</span>'}${boleh ? ` <button class="btn btn-kecil btn-abu" data-p="wajahu" data-u="${esc(u.username)}">${punya ? 'Ulangi' : 'Daftarkan'}</button>` : ''}</td>
             <td>H${c.hadir} S${c.sakit} I${c.izin} A${c.alpa + c['tanpa keterangan']}${c.terlambat ? ' T' + c.terlambat : ''}</td>
             <td>${ubah ? `<select class="sel-status" data-u="${esc(u.username)}"><option value="">— ubah —</option>${statusUntuk(u.jenis).map(s => `<option>${s}</option>`).join('')}</select>
                 <button class="btn btn-kecil btn-abu" data-p="datadiri" data-u="${esc(u.username)}">Data diri</button>` : '-'}</td></tr>`;
@@ -889,7 +947,7 @@ function renderPantau() {
             <button class="btn btn-kecil btn-biru" data-p="csv"><i class="fa fa-download"></i> CSV bulan ini</button></div></div>
         <div class="tabel-scroll"><table><tr><th>No</th><th>Nama</th><th>Status</th><th>Metode</th><th>Jam</th><th>Keterangan</th><th>Wajah</th><th>Rekap Bulan</th><th>Ubah</th></tr>
         ${baris || '<tr><td colspan="9">Belum ada anggota aktif.</td></tr>'}</table></div>
-        <small class="hint">Rekap: H=hadir, S=sakit, I=izin, A=alpa/tanpa keterangan, T=terlambat. Tanda 👁 = lolos pemeriksaan kedip (anti-foto).</small>
+        <small class="hint">Rekap: H=hadir, S=sakit, I=izin, A=alpa/tanpa keterangan, T=terlambat. Ikon mata menandakan lolos pemeriksaan kedip (anti-foto).</small>
     </div>`;
 
     w.onchange = e => {
@@ -911,14 +969,14 @@ function renderPantau() {
             KONFIG = Object.assign({}, DEFAULT_KONFIG, muat('dataKonfig', {}));
             KONFIG.wajahAktif = KONFIG.wajahAktif === false;
             simpan('dataKonfig', KONFIG);
-            toast(KONFIG.wajahAktif ? '✅ Absensi wajah diaktifkan, token dinonaktifkan' : '✅ Absensi wajah dinonaktifkan, token kini aktif', 'sukses');
+            toast(KONFIG.wajahAktif ? 'Absensi wajah diaktifkan, token dinonaktifkan' : 'Absensi wajah dinonaktifkan, token kini aktif', 'sukses');
             renderPantau();
         }
         else if (p === 'simpanwajah') {
             KONFIG.ambangWajah = parseFloat($('#pw-ambang', w).value) || 0.5;
             KONFIG.antiFoto = $('#pw-anti', w).checked;
             simpan('dataKonfig', KONFIG);
-            toast('✅ Pengaturan wajah disimpan', 'sukses');
+            toast('Pengaturan wajah disimpan', 'sukses');
         }
         else if (p === 'salin') { if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.k); toast('Kode disalin', 'sukses'); }
         else if (p === 'hapustok') { dataToken = dataToken.filter(t => t.kode !== b.dataset.k); simpan('dataToken', dataToken); renderPantau(); }
@@ -967,12 +1025,12 @@ function halamanAbsensi() {
                    <p>via <b>${esc(r.metode)}</b> • ${esc(r.jam)}</p>`
                 : `<div class="status-besar belum">BELUM ABSEN</div><p>Batas jam masuk: <b>${esc(KONFIG.jamMasuk)}</b></p>`}
             <hr style="margin:1rem 0">
-            <p>Data wajah: ${punya ? '✅ Terdaftar' : '⚠️ Belum terdaftar'}</p>
+            <p>Data wajah: ${punya ? '<span class="badge aktif">Terdaftar</span>' : '<span class="badge menunggu">Belum terdaftar</span>'}</p>
             <button class="btn btn-kecil btn-biru" onclick="daftarWajahSaya()"><i class="fa fa-camera"></i> ${punya ? 'Perbarui' : 'Daftarkan'} Wajah</button>
         </div>
         <div class="info-box slide-up">
             <h3><i class="fa fa-hand-pointer-o"></i> Cara Absen</h3>
-            <div class="banner-sesi ${wajahOn ? '' : 'nyala'}">${wajahOn ? '● Mode aktif: ABSENSI WAJAH' : '● Mode aktif: ABSENSI TOKEN'}</div>
+            <div class="banner-sesi ${wajahOn ? '' : 'nyala'}">${wajahOn ? 'Mode aktif: ABSENSI WAJAH' : 'Mode aktif: ABSENSI TOKEN'}</div>
             <p class="hint-teks">${wajahOn
                 ? `<b>Wajah:</b> hadapkan wajah ke kamera ${op}. Jika mode anti-foto aktif, berkedip satu kali.`
                 : `<b>Token:</b> masukkan kode dari ${op} di bawah ini.`}</p>
@@ -980,8 +1038,8 @@ function halamanAbsensi() {
                 <button class="btn btn-kecil" ${wajahOn || r ? 'disabled' : ''} onclick="absenToken($('#inputToken').value)">Kirim</button></div>
             ${wajahOn ? '<small class="hint">Token hanya bisa dipakai saat Super Admin menonaktifkan absensi wajah.</small>' : ''}
             <div class="opsi-absen">
-                <button class="btn btn-kecil btn-kuning" onclick="absenSakitIzin('sakit')">🟡 SAKIT</button>
-                <button class="btn btn-kecil btn-biru" onclick="absenSakitIzin('izin')">🔵 IZIN</button>
+                <button class="btn btn-kecil btn-kuning" onclick="absenSakitIzin('sakit')"><i class="fa fa-medkit"></i> Sakit</button>
+                <button class="btn btn-kecil btn-biru" onclick="absenSakitIzin('izin')"><i class="fa fa-file-text-o"></i> Izin</button>
             </div>
             <p class="hint-teks" style="margin-top:.8rem">Sakit/Izin wajib alasan. Absensi hanya sekali per hari.</p>
         </div></div>`;
@@ -1189,5 +1247,5 @@ function tampilDiagnosa() {
     if (/[?&]diag\b/.test(location.search)) setTimeout(tampilDiagnosa, 800);
 })();
 
-/* === Tahap 1 Supabase: muat sistem akun online (jangan dihapus) === */
-(function () { const s = document.createElement("script"); s.src = BASE + "auth-supabase.js"; document.body.appendChild(s); })();
+/* === Supabase: muat sistem akun online (jangan dihapus) === */
+(function () { const s = document.createElement("script"); s.src = BASE + "auth-supabase.js?v=20261209"; document.body.appendChild(s); })();
