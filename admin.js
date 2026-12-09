@@ -58,6 +58,7 @@
                 <button class="btn btn-kecil btn-kuning" data-a="toggle" data-u="${esc(a.username)}">${a.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button>
                 <button class="btn btn-kecil btn-abu" data-a="sandi" data-u="${esc(a.username)}">Reset Sandi</button>
                 <button class="btn btn-kecil btn-abu" data-a="wajah" data-u="${esc(a.username)}">Reset Wajah</button>
+                <button class="btn btn-kecil btn-abu" data-a="sesi" data-u="${esc(a.username)}" title="Lepas sesi login akun ini di perangkat lain">Lepas Sesi</button>
                 <button class="btn btn-kecil btn-merah" data-a="hapus" data-u="${esc(a.username)}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="8">Tidak ada data</td></tr>'}</table></div>`;
 
         $('#fq', w).onchange = e => { fAkun.q = e.target.value; render(); };
@@ -66,7 +67,8 @@
         w.onclick = async e => {
             const b = e.target.closest('button[data-a]'); if (!b) return;
             const aksi = b.dataset.a, a = akunList.find(x => x.username === b.dataset.u);
-            if (aksi === 'tambah') await modalAkun(null);
+            if (aksi === 'sesi') { if (window.sbAkun) await window.sbAkun.lepasSesi(a.username); return; }
+            else if (aksi === 'tambah') await modalAkun(null);
             else if (aksi === 'setuju') a.status = 'aktif';
             else if (aksi === 'toggle') {
                 if (a.username === akunAktif.username) { toast('Tidak bisa menonaktifkan akun sendiri', 'galat'); return; }
