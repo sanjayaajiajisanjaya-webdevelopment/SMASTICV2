@@ -10,6 +10,7 @@
     const SUPABASE_KEY = 'sb_publishable_1cO5mRJpVKZ1XB6w_HKVJg_kbZ9OXmb';
     const DOMAIN = '@gmail.com';             // username → email internal (budi01@gmail.com). Tidak ada email yang dikirim. JANGAN diganti setelah ada akun.
     const KS = 'sbSesi', KSNAP = 'sbSnap';
+    const BATAS_MENIT = 15;                  // harus sama dengan interval di supabase-satu-perangkat.sql
     let dalam = false;                       // true = tulisan dari kode ini sendiri (tidak disinkronkan balik)
 
     const baca = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -19,7 +20,7 @@
     async function http(path, o) {
         o = o || {};
         const h = Object.assign({ apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, o.token ? { Authorization: 'Bearer ' + o.token } : {}, o.headers || {});
-        const r = await fetch(SUPABASE_URL + path, { method: o.method || 'GET', headers: h, body: o.body === undefined ? undefined : JSON.stringify(o.body) });
+        const r = await fetch(SUPABASE_URL + path, { method: o.method || 'GET', keepalive: !!o.keepalive, headers: h, body: o.body === undefined ? undefined : JSON.stringify(o.body) });
         const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { d = t; }
         if (!r.ok) {
             const e = new Error((d && (d.msg || d.message || d.error_description || d.error)) || String(r.status));
@@ -41,6 +42,26 @@
     }
     function bersihkan() {
         ['sbSesi', KSNAP, 'akunSedangAktif', 'dataAkunSMA'].forEach(k => localStorage.removeItem(k));
+    }
+
+    /* ---------- 1 akun = 1 perangkat ---------- */
+    const perangkatId = () => {
+        let v = localStorage.getItem('perangkatId');
+        if (!v) { v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'p' + Date.now() + Math.random().toString(36).slice(2); localStorage.setItem('perangkatId', v); }
+        return v;
+    };
+    const tunggu = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+    async function keluarServer() {                 // scope=local: hanya mengakhiri sesi INI, tidak menyentuh perangkat lain
+        const t = await token(); if (!t) return;
+        try { await tunggu(http('/auth/v1/logout?scope=local', { method: 'POST', token: t, keepalive: true }), 2000); } catch (e) {}
+    }
+    async function pingSesi() {                     // true = sah, false = digantikan perangkat lain, null = tidak bisa dipastikan
+        try { const t = await token(); if (!t) return null; return (await http('/rest/v1/rpc/ping_sesi', { method: 'POST', token: t, body: { p_perangkat: perangkatId() } })) === true; }
+        catch (e) { return null; }
+    }
+    function paksaKeluar() {
+        bersihkan(); toast('🔒 Akun ini sedang dipakai di perangkat lain. Anda otomatis keluar.', 'peringatan');
+        setTimeout(() => { location.href = BASE + 'pages/akun.html'; }, 1800);
     }
 
     /* ---------- profil Supabase <-> format lama script.js ---------- */
@@ -72,6 +93,7 @@
     async function segarCache(bolehReload) {
         const s = baca(KS), aktifLokal = localStorage.getItem('akunSedangAktif');
         if (!s) { if (aktifLokal) { bersihkan(); if (bolehReload) location.reload(); } return; }   // tidak ada sesi sah → keluarkan
+        if ((await pingSesi()) === false) { paksaKeluar(); return; }                                // digantikan perangkat lain
         let rows; try { rows = await ambilProfil(); } catch (e) { return; }                          // offline → biarkan
         if (!rows) { bersihkan(); if (bolehReload && aktifLokal) location.reload(); return; }
         const saya = rows.find(r => r.id === s.uid);
@@ -114,21 +136,42 @@
     window.loginAkun = async function (user, pass) {
         let d;
         try { d = await http('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: emailDari(user), password: pass } }); }
-        catch (e) { toast(e.status === 400 ? '❌ Username atau kata sandi salah' : '❌ Tidak bisa terhubung ke server', 'galat'); return false; }
+        catch (e) {
+            const k = e.kode || '';
+            toast(k === 'email_not_confirmed' ? '❌ Akun belum dikonfirmasi di Supabase. Jalankan supabase-buat-admin.sql (langkah 0), atau Authentication → Users → Confirm user.'
+                : (e.status === 400 || k === 'invalid_credentials') ? '❌ Username atau kata sandi salah. Akun lama di browser tidak berlaku lagi; pakai akun yang ada di Supabase.'
+                : e.status === 429 ? '⏳ Terlalu banyak percobaan. Tunggu beberapa menit.'
+                : '❌ Tidak bisa terhubung ke server (' + (e.status || 'jaringan') + ')', 'galat');
+            return false;
+        }
         simpanSesi(d);
         let rows; try { rows = await ambilProfil(); } catch (e) { bersihkan(); toast('❌ Gagal memuat profil akun', 'galat'); return false; }
-        const saya = rows && rows.find(r => r.id === d.user.id);
-        if (!saya) { bersihkan(); toast('❌ Profil akun tidak ditemukan', 'galat'); return false; }
+        let saya = rows && rows.find(r => r.id === d.user.id);
+        if (!saya) {                                        // akun ada di Authentication tapi profil belum terbentuk → lengkapi otomatis
+            try { await rpc('lengkapi_profil'); rows = await ambilProfil(); saya = rows && rows.find(r => r.id === d.user.id); } catch (e) {}
+        }
+        if (!saya) { bersihkan(); toast('❌ Profil akun tidak ditemukan. Jalankan supabase-akun.sql lalu supabase-buat-admin.sql', 'galat'); return false; }
         if (saya.status === 'menunggu') { bersihkan(); toast('⏳ Akun Anda masih menunggu persetujuan Super Admin', 'peringatan'); return false; }
         if (saya.status !== 'aktif') { bersihkan(); toast('🚫 Akun Anda dinonaktifkan. Hubungi Super Admin', 'galat'); return false; }
+        let klaim = null;
+        try { klaim = await http('/rest/v1/rpc/klaim_sesi', { method: 'POST', token: await token(), body: { p_perangkat: perangkatId() } }); }
+        catch (e) { if (e.status !== 404) { await keluarServer(); bersihkan(); toast('❌ Gagal memeriksa sesi perangkat. Coba lagi.', 'galat'); return false; } }   // 404 = SQL satu-perangkat belum dijalankan
+        if (klaim === 'dipakai') {
+            await keluarServer(); bersihkan();
+            toast('🚫 Akun ini sedang dipakai di perangkat lain. Logout dulu di perangkat itu (atau tunggu ' + BATAS_MENIT + ' menit tanpa aktivitas).', 'galat');
+            return false;
+        }
         terapkan(rows, saya);
         toast('✅ Selamat datang, ' + saya.nama + '!', 'sukses');
         setTimeout(() => location.reload(), 700);
         return true;
     };
 
-    window.logoutAkun = function (diam) {
-        const s = baca(KS); if (s) http('/auth/v1/logout', { method: 'POST', token: s.at }).catch(() => {});
+    window.logoutAkun = async function (diam) {
+        const t = await token();
+        if (t) await tunggu(Promise.allSettled([
+            http('/rest/v1/rpc/lepas_sesi', { method: 'POST', token: t, body: { p_perangkat: perangkatId() }, keepalive: true }),
+            http('/auth/v1/logout?scope=local', { method: 'POST', token: t, keepalive: true })]), 2500);
         bersihkan();
         if (!diam) toast('🔓 Berhasil keluar', 'sukses');
         setTimeout(() => { location.href = BASE + 'index.html'; }, 600);
@@ -160,6 +203,11 @@
         toast('✅ Password diperbarui', 'sukses');
         if (typeof renderInfoAkun === 'function') renderInfoAkun();
     };
+
+    // jika modul lain (fitur.js, fitur2.js) menimpa fungsi akun setelah ini dimuat, pasang kembali versi online
+    const FUNGSI = { daftarAkun: window.daftarAkun, loginAkun: window.loginAkun, logoutAkun: window.logoutAkun, hapusAkunSaya: window.hapusAkunSaya, ubahPasswordSaya: window.ubahPasswordSaya };
+    const pasangUlang = () => Object.keys(FUNGSI).forEach(k => { if (window[k] !== FUNGSI[k]) window[k] = FUNGSI[k]; });
+    window.addEventListener('load', () => setTimeout(pasangUlang, 1200)); setTimeout(pasangUlang, 2500);
 
     /* ---------- hook: perubahan akun oleh halaman lain (admin.js, wajah.js, dll) ikut ke server ----------
        Dipasang di level localStorage, jadi berlaku walau kode lain tidak memakai simpan(). */
@@ -208,8 +256,40 @@
         });
     }
 
+    /* ---------- ikon mata: tampilkan/sembunyikan password di SEMUA kolom password (halaman Akun, modal, dll) ---------- */
+    (function mataPassword() {
+        const st = document.createElement('style');
+        st.textContent = '.pw-bungkus{position:relative;display:block}.pw-bungkus>input{padding-right:2.9rem}' +
+            '.pw-mata{position:absolute;right:.4rem;top:50%;transform:translateY(-50%);width:2.2rem;height:2.2rem;border:0;border-radius:50%;' +
+            'background:transparent;color:inherit;opacity:.6;cursor:pointer;font-size:1.05rem;line-height:1;padding:0}' +
+            '.pw-mata:hover{opacity:1}.pw-mata:focus-visible{outline:2px solid var(--emas,#C5A15A)}';
+        document.head.appendChild(st);
+        function pasang(inp) {
+            if (inp.dataset.mata) return; inp.dataset.mata = '1';
+            const w = document.createElement('span'); w.className = 'pw-bungkus';
+            inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-mata';
+            b.setAttribute('aria-label', 'Tampilkan password'); b.innerHTML = '<i class="fa fa-eye"></i>';
+            b.onclick = () => {
+                const lihat = inp.type === 'password'; inp.type = lihat ? 'text' : 'password';
+                b.innerHTML = '<i class="fa ' + (lihat ? 'fa-eye-slash' : 'fa-eye') + '"></i>';
+                b.setAttribute('aria-label', lihat ? 'Sembunyikan password' : 'Tampilkan password'); inp.focus();
+            };
+            w.appendChild(b);
+        }
+        const pindai = () => document.querySelectorAll('input[type=password]').forEach(pasang);
+        pindai(); new MutationObserver(pindai).observe(document.body, { childList: true, subtree: true });
+    })();
+
     /* ---------- mulai ---------- */
     segarCache(true);
     setInterval(() => { if (!document.hidden) segarCache(true); }, 60000);
-    window.sbAkun = { segarCache, emailDari };
+    async function lepasSesi(username) {
+        try { await rpc('lepas_sesi_admin', { p_username: username }); toast('✅ Sesi ' + username + ' dilepas. Akun itu bisa login di perangkat lain.', 'sukses'); }
+        catch (e) { toast('❌ Gagal melepas sesi: ' + e.message, 'galat'); }
+    }
+    const detak = async () => { if (document.hidden || !baca(KS)) return; if ((await pingSesi()) === false) paksaKeluar(); };
+    setInterval(detak, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) detak(); });
+    window.sbAkun = { segarCache, emailDari, lepasSesi };
 })();
