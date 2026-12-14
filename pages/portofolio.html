@@ -267,6 +267,15 @@ footer::before{content:"";position:absolute;inset:0;background:var(--pola);backg
           <small id="musikInfo" style="color:#B9C9C0"></small></div>
       </div>
       <audio id="audio" preload="metadata"></audio>
+
+      <div class="musik">
+        <button class="play" id="play" aria-label="Putar musik"><i class="fa fa-play"></i></button>
+        <div class="trek"><b>Pamungkas — To The Bone</b>
+          <div class="bar"><span id="waktu">0:00</span><input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Posisi lagu"><span id="durasi">0:00</span></div>
+          <small id="musikInfo" style="color:#B9C9C0"></small></div>
+      </div>
+      <audio id="audio" preload="metadata"></audio>
+      
     </div>
   </section>
 
